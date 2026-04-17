@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Math Monkey — Implementation Plan</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: #f0f4f8;
+      color: #2d2d2d;
+      line-height: 1.7;
+    }
+
+    /* ── Header ── */
+    header {
+      background: linear-gradient(135deg, #1a237e, #283593);
+      color: white;
+      padding: 48px 40px 36px;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+    header .emoji { font-size: 64px; }
+    header h1 { font-size: 2.4rem; font-weight: 800; letter-spacing: -1px; }
+    header p  { font-size: 1rem; opacity: 0.8; margin-top: 4px; }
+
+    /* ── Progress bar ── */
+    .progress-bar {
+      background: #e3e8f0;
+      padding: 16px 40px;
+      display: flex;
+      align-items: center;
+      gap: 0;
+      overflow-x: auto;
+      border-bottom: 1px solid #d0d8e8;
+    }
+    .progress-step {
+      display: flex;
+      align-items: center;
+      gap: 0;
+      flex-shrink: 0;
+    }
+    .progress-dot {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: #90a4ae;
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 0.85rem;
+      flex-shrink: 0;
+    }
+    .progress-dot.active { background: #1a237e; }
+    .progress-label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: #546e7a;
+      margin: 0 8px;
+      white-space: nowrap;
+    }
+    .progress-label.active { color: #1a237e; }
+    .progress-line {
+      width: 32px;
+      height: 2px;
+      background: #cfd8dc;
+      flex-shrink: 0;
+    }
+
+    /* ── Layout ── */
+    main {
+      max-width: 960px;
+      margin: 40px auto;
+      padding: 0 24px 60px;
+      display: flex;
+      flex-direction: column;
+      gap: 32px;
+    }
+
+    /* ── Phase cards ── */
+    .phase {
+      background: white;
+      border-radius: 16px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.07);
+      overflow: hidden;
+    }
+
+    .phase-header {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 20px 28px;
+      background: linear-gradient(135deg, #1a237e, #283593);
+      color: white;
+    }
+    .phase-number {
+      background: rgba(255,255,255,0.2);
+      border-radius: 50%;
+      width: 42px;
+      height: 42px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 1.1rem;
+      flex-shrink: 0;
+    }
+    .phase-title { font-size: 1.2rem; font-weight: 700; }
+    .phase-subtitle { font-size: 0.85rem; opacity: 0.8; margin-top: 2px; }
+    .phase-badge {
+      margin-left: auto;
+      background: rgba(255,255,255,0.2);
+      border-radius: 20px;
+      padding: 4px 14px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .phase-body { padding: 24px 28px; }
+
+    /* ── File list ── */
+    .file-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-top: 4px;
+    }
+    .file-item {
+      border: 1px solid #e8eaf6;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .file-item-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 16px;
+      background: #f5f5ff;
+      font-family: 'Courier New', monospace;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: #283593;
+    }
+    .file-tag {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 10px;
+      margin-left: auto;
+    }
+    .tag-rewrite  { background: #ffebee; color: #c62828; }
+    .tag-new      { background: #e8f5e9; color: #2e7d32; }
+    .tag-update   { background: #e3f2fd; color: #1565c0; }
+    .tag-generate { background: #fff8e1; color: #e65100; }
+
+    .file-item-body {
+      padding: 12px 16px;
+      font-size: 0.9rem;
+    }
+    .file-item-body ul {
+      margin-left: 18px;
+      line-height: 2;
+    }
+    .file-item-body li { color: #444; }
+    .file-item-body li strong { color: #1a237e; }
+
+    /* ── Dependency note ── */
+    .dep-note {
+      background: #e8eaf6;
+      border-left: 4px solid #3949ab;
+      border-radius: 0 8px 8px 0;
+      padding: 12px 16px;
+      margin-top: 16px;
+      font-size: 0.88rem;
+      color: #283593;
+    }
+
+    /* ── Section divider ── */
+    .section-label {
+      font-size: 0.78rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #9e9e9e;
+      margin: 20px 0 10px;
+    }
+
+    /* ── Risk / notes ── */
+    .note {
+      background: #fff8e1;
+      border-left: 4px solid #f59e0b;
+      border-radius: 0 8px 8px 0;
+      padding: 12px 16px;
+      margin-top: 16px;
+      font-size: 0.88rem;
+    }
+    .risk {
+      background: #fff1f1;
+      border-left: 4px solid #e53935;
+      border-radius: 0 8px 8px 0;
+      padding: 12px 16px;
+      margin-top: 16px;
+      font-size: 0.88rem;
+    }
+
+    /* ── Mechanic table ── */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 14px;
+      font-size: 0.9rem;
+    }
+    thead tr { background: #283593; color: white; }
+    thead th { padding: 10px 14px; text-align: left; font-weight: 600; }
+    tbody tr:nth-child(even) { background: #f5f5ff; }
+    tbody td { padding: 10px 14px; border-bottom: 1px solid #e8eaf6; }
+    tbody tr:last-child td { border-bottom: none; }
+
+    /* ── Asset checklist ── */
+    .checklist {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .check-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #f9f9f9;
+      border: 1px solid #e0e0e0;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 0.88rem;
+    }
+    .check-box {
+      width: 18px;
+      height: 18px;
+      border: 2px solid #bdbdbd;
+      border-radius: 4px;
+      flex-shrink: 0;
+    }
+
+    /* ── Summary table ── */
+    .summary {
+      background: white;
+      border-radius: 16px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.07);
+      overflow: hidden;
+    }
+    .summary-header {
+      background: #263238;
+      color: white;
+      padding: 18px 28px;
+      font-size: 1.1rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .summary-body { padding: 0; }
+    .summary-body table { margin: 0; }
+    .summary-body thead tr { background: #37474f; }
+    .summary-body tbody tr:nth-child(even) { background: #f5f7f8; }
+    .summary-body tbody td { padding: 12px 20px; }
+    .summary-body thead th { padding: 12px 20px; }
+
+    /* ── Footer ── */
+    footer {
+      text-align: center;
+      font-size: 0.82rem;
+      color: #9e9e9e;
+      padding: 24px;
+      border-top: 1px solid #e0e0e0;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="emoji">📋</div>
+  <div>
+    <h1>Math Monkey</h1>
+    <p>Implementation Plan &nbsp;·&nbsp; v2.0 Rebuild &nbsp;·&nbsp; April 2026</p>
+  </div>
+</header>
+
+<!-- Progress bar -->
+<div class="progress-bar">
+  <div class="progress-step">
+    <div class="progress-dot active">1</div>
+    <div class="progress-label active">Game Engine</div>
+  </div>
+  <div class="progress-line"></div>
+  <div class="progress-step">
+    <div class="progress-dot">2</div>
+    <div class="progress-label">Question Engine</div>
+  </div>
+  <div class="progress-line"></div>
+  <div class="progress-step">
+    <div class="progress-dot">3</div>
+    <div class="progress-label">Game Screen UI</div>
+  </div>
+  <div class="progress-line"></div>
+  <div class="progress-step">
+    <div class="progress-dot">4</div>
+    <div class="progress-label">Level Transition</div>
+  </div>
+  <div class="progress-line"></div>
+  <div class="progress-step">
+    <div class="progress-dot">5</div>
+    <div class="progress-label">Level Backgrounds</div>
+  </div>
+  <div class="progress-line"></div>
+  <div class="progress-step">
+    <div class="progress-dot">6</div>
+    <div class="progress-label">Results Screen</div>
+  </div>
+  <div class="progress-line"></div>
+  <div class="progress-step">
+    <div class="progress-dot">7</div>
+    <div class="progress-label">Home &amp; Settings</div>
+  </div>
+</div>
+
+<main>
+
+  <!-- ── Phase 1 ── -->
+  <div class="phase">
+    <div class="phase-header">
+      <div class="phase-number">1</div>
+      <div>
+        <div class="phase-title">Game Engine</div>
+        <div class="phase-subtitle">Core mechanics — foundation everything else depends on</div>
+      </div>
+      <div class="phase-badge">Start here</div>
+    </div>
+    <div class="phase-body">
+
+      <p>Replace the current fixed 10-question round structure with a survival/endurance engine matching the new design. No UI changes in this phase — pure logic only.</p>
+
+      <div class="section-label">New Mechanics to Implement</div>
+      <table>
+        <thead>
+          <tr><th>Mechanic</th><th>Description</th><th>Notes</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>Global survival timer</strong></td><td>Single countdown from 40s, runs continuously</td><td>Replaces per-question timer</td></tr>
+          <tr><td><strong>Score milestones → +20s</strong></td><td>11 fixed score thresholds award +20s each</td><td>Each fires once per session</td></tr>
+          <tr><td><strong>Repeating bonus</strong></td><td>After 4520 pts, every +500 pts grants +10s</td><td>Keeps expert players rewarded</td></tr>
+          <tr><td><strong>6 difficulty levels</strong></td><td>Level advances when correct-answer count is reached</td><td>Number ranges expand per level</td></tr>
+          <tr><td><strong>Streak tracking</strong></td><td>Count consecutive correct answers</td><td>Every 3-streak → +1s bonus</td></tr>
+          <tr><td><strong>Wrong answer lockout</strong></td><td>3s lockout, timer keeps running, correct answer shown</td><td>No timer freeze — player watches it drain</td></tr>
+          <tr><td><strong>Grace period</strong></td><td>5s non-draining ready period before timer starts</td><td>Shown at game start only</td></tr>
+          <tr><td><strong>Practice mode flag</strong></td><td>Timer disabled, scores not recorded</td><td>Passed in from home screen</td></tr>
+          <tr><td><strong>Operator selection</strong></td><td>Engine accepts a list of enabled operators</td><td>Set by player before game</td></tr>
+          <tr><td><strong>Per-operator stats</strong></td><td>Track correct/total per operator type</td><td>Passed to results screen</td></tr>
+        </tbody>
+      </table>
+
+      <div class="section-label">Files</div>
+      <div class="file-list">
+
+        <div class="file-item">
+          <div class="file-item-header">
+            lib/game/math_game.dart
+            <span class="file-tag tag-rewrite">Rewrite</span>
+          </div>
+          <div class="file-item-body">
+            <ul>
+              <li>Replace <strong>questionsPerRound</strong> model with survival timer loop</li>
+              <li>Add <strong>globalTimer</strong> countdown (40s start)</li>
+              <li>Add <strong>gracePeriod</strong> 5s pre-game countdown</li>
+              <li>Add <strong>milestone checker</strong> on every score update</li>
+              <li>Add <strong>repeatingBonus</strong> logic after 4520 pts</li>
+              <li>Add <strong>streakCounter</strong> + streak bonus (+1s every 3)</li>
+              <li>Add <strong>wrongAnswerLockout</strong> state (3s, timer runs)</li>
+              <li>Add <strong>levelManager</strong> — tracks correct answers per level, triggers advancement</li>
+              <li>New callbacks: <strong>onLevelUp</strong>, <strong>onTimeBonusAwarded</strong>, <strong>onLockoutEnd</strong>, <strong>onGracePeriodEnd</strong></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="file-item">
+          <div class="file-item-header">
+            lib/game/score_manager.dart
+            <span class="file-tag tag-rewrite">Rewrite</span>
+          </div>
+          <div class="file-item-body">
+            <ul>
+              <li>Points per operator: <strong>× ÷ = 10pts</strong>, <strong>+ − = 5pts</strong></li>
+              <li>Track <strong>perOperatorStats</strong> (correct / attempted per type)</li>
+              <li>Track <strong>bestStreak</strong>, <strong>currentStreak</strong></li>
+              <li>Track <strong>fastestAnswerSeconds</strong></li>
+              <li>Track <strong>levelReached</strong></li>
+              <li>Remove old streak bonus pts — replace with time bonus via callback</li>
+              <li>Expose <strong>toSummary()</strong> with full session data</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="file-item">
+          <div class="file-item-header">
+            lib/game/level_manager.dart
+            <span class="file-tag tag-new">New File</span>
+          </div>
+          <div class="file-item-body">
+            <ul>
+              <li>Define 6 levels: number range min/max + questions-to-advance count</li>
+              <li>Track <strong>correctAnswersAtCurrentLevel</strong></li>
+              <li>Expose <strong>checkAdvancement()</strong> → returns true if level-up triggered</li>
+              <li>Expose <strong>currentLevel</strong>, <strong>currentConfig</strong></li>
+            </ul>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="dep-note">
+        ⛓ All subsequent phases depend on this. Do not proceed to Phase 2 until the engine compiles and passes manual testing.
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ── Phase 2 ── -->
+  <div class="phase">
+    <div class="phase-header">
+      <div class="phase-number">2</div>
+      <div>
+        <div class="phase-title">Question Engine</div>
+        <div class="phase-subtitle">Updated question generation matching the 6-level structure</div>
+      </div>
+      <div class="phase-badge">Depends on Phase 1</div>
+    </div>
+    <div class="phase-body">
+
+      <div class="file-list">
+
+        <div class="file-item">
+          <div class="file-item-header">
+            lib/game/question_engine.dart
+            <span class="file-tag tag-rewrite">Rewrite</span>
+          </div>
+          <div class="file-item-body">
+            <ul>
+              <li>Accept <strong>LevelConfig</strong> (min, max, enabled operators) instead of DifficultyConfig</li>
+              <li>Generate questions within the level's number range</li>
+              <li>Enforce <strong>division rules</strong>: denominator ≠ 0, result is whole number</li>
+              <li>Enforce <strong>subtraction rules</strong>: larger number first, no negatives</li>
+              <li>Enforce <strong>multiplication rules</strong>: first operand single-digit on levels 1–4</li>
+              <li>Pre-generate batches of 100 questions per level; reshuffle when exhausted</li>
+              <li>Track <strong>answer timestamp</strong> for fastest-answer stat</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="file-item">
+          <div class="file-item-header">
+            lib/game/difficulty.dart
+            <span class="file-tag tag-rewrite">Rewrite</span>
+          </div>
+          <div class="file-item-body">
+            <ul>
+              <li>Replace age-group model with <strong>6-level model</strong></li>
+              <li>Define <strong>LevelConfig</strong>: level number, name, theme, min, max, questionsToAdvance</li>
+              <li>Remove auto-adapt logic (accuracy-based adaptation replaced by fixed level progression)</li>
+            </ul>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="note">
+        💡 The old <strong>DifficultyConfig</strong> and <strong>AgeGroup</strong> models will be removed. Settings screen age slider will be replaced by operator selection + starting level.
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ── Phase 3 ── -->
+  <div class="phase">
+    <div class="phase-header">
+      <div class="phase-number">3</div>
+      <div>
+        <div class="phase-title">Game Screen UI</div>
+        <div class="phase-subtitle">Updated Flutter overlay to reflect the new engine state</div>
+      </div>
+      <div class="phase-badge">Depends on Phase 1 &amp; 2</div>
+    </div>
+    <div class="phase-body">
+
+      <div class="file-list">
+
+        <div class="file-item">
+          <div class="file-item-header">
+            lib/screens/game_screen.dart
+            <span class="file-tag tag-rewrite">Rewrite</span>
+          </div>
+          <div class="file-item-body">
+            <ul>
+              <li>Remove fixed 10-question round structure and results navigation logic</li>
+              <li>Add <strong>grace period overlay</strong> — "Get Ready! 5…4…3…2…1" countdown before timer starts</li>
+              <li>Add <strong>global timer display</strong> (banana bar now shows total remaining time, not per-question)</li>
+              <li>Add <strong>level indicator</strong> chip in header</li>
+              <li>Add <strong>streak indicator</strong> — fire icon with current streak count</li>
+              <li>Add <strong>wrong answer lockout overlay</strong> — shows correct answer, keyboard disabled, timer visible and running</li>
+              <li>Add <strong>+20s / +10s float-up animation</strong> when time bonus is awarded</li>
+              <li>Add <strong>screen edge flash</strong> — red pulsing border when ≤ 5 seconds remain</li>
+              <li>Wire <strong>onLevelUp</strong> callback → trigger Level Transition Screen (Phase 4)</li>
+              <li>Wire <strong>onTimeBonusAwarded</strong> callback → trigger bonus animation</li>
+              <li>Wire <strong>onGameFinished</strong> → navigate to updated Results Screen (Phase 6)</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="file-item">
+          <div class="file-item-header">
+            lib/components/streak_indicator.dart
+            <span class="file-tag tag-new">New File</span>
+          </div>
+          <div class="file-item-body">
+            <ul>
+              <li>Displays current streak count with a flame icon</li>
+              <li>Grows/pulses as streak increases</li>
+              <li>Disappears when streak resets</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="file-item">
+          <div class="file-item-header">
+            lib/components/time_bonus_popup.dart
+            <span class="file-tag tag-new">New File</span>
+          </div>
+          <div class="file-item-body">
+            <ul>
+              <li>Animated "+20s" or "+10s" text that floats upward and fades out</li>
+              <li>Banana bar briefly flashes gold</li>
+              <li>Triggered by <strong>onTimeBonusAwarded</strong> callback</li>
+            </ul>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="note">
+        💡 The banana timer bar and reactive monkey GIF are already implemented. Phase 3 wires them to the new engine events.
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ── Phase 4 ── -->
+  <div class="phase">
+    <div class="phase-header">
+      <div class="phase-number">4</div>
+      <div>
+        <div class="phase-title">Level Transition Screen</div>
+        <div class="phase-subtitle">Full-screen animated overlay between difficulty levels</div>
+      </div>
+      <div class="phase-badge">Depends on Phase 3</div>
+    </div>
+    <div class="phase-body">
+
+      <div class="file-list">
+
+        <div class="file-item">
+          <div class="file-item-header">
+            lib/screens/level_transition_screen.dart
+            <span class="file-tag tag-new">New File</span>
+          </div>
+          <div class="file-item-body">
+            <ul>
+              <li>Full-screen overlay — timer paused during display</li>
+              <li>New level background fades in behind announcement panel</li>
+              <li>Panel shows: <strong>level number</strong>, <strong>level name/theme</strong>, <strong>motivational message</strong></li>
+              <li>Monkey appears in celebratory pose (correct GIF)</li>
+              <li>Trophy / star animation plays</li>
+              <li>"Tada" sound effect</li>
+              <li>Auto-dismisses after <strong>2.5 seconds</strong> — no tap required</li>
+              <li>On dismiss: timer resumes, new background persists</li>
+            </ul>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="note">
+        💡 The transition screen receives the new level's config (number, name, theme colour, background asset) as constructor parameters — it has no direct dependency on the game engine.
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ── Phase 5 ── -->
+  <div class="phase">
+    <div class="phase-header">
+      <div class="phase-number">5</div>
+      <div>
+        <div class="phase-title">Level Backgrounds</div>
+        <div class="phase-subtitle">6 unique background images — one per difficulty level</div>
+      </div>
+      <div class="phase-badge">Asset generation required</div>
+    </div>
+    <div class="phase-body">
+
+      <p>Each level has a distinct background generated via AI image tools (same process as <code>jungle_bg.png</code> and <code>home_bg.png</code>). The game screen switches background when a new level starts.</p>
+
+      <div class="section-label">Asset Checklist</div>
+      <div class="checklist">
+        <div class="check-item"><div class="check-box"></div>Level 1 — 🌿 Jungle Clearing <code>bg_level_1.png</code></div>
+        <div class="check-item"><div class="check-box"></div>Level 2 — 🌺 Flower Garden <code>bg_level_2.png</code></div>
+        <div class="check-item"><div class="check-box"></div>Level 3 — 🌊 Riverside <code>bg_level_3.png</code></div>
+        <div class="check-item"><div class="check-box"></div>Level 4 — 🌋 Volcano Island <code>bg_level_4.png</code></div>
+        <div class="check-item"><div class="check-box"></div>Level 5 — 🌙 Night Jungle <code>bg_level_5.png</code></div>
+        <div class="check-item"><div class="check-box"></div>Level 6 — ⭐ Sky Kingdom <code>bg_level_6.png</code></div>
+      </div>
+
+      <div class="section-label">Code Changes</div>
+      <div class="file-list">
+        <div class="file-item">
+          <div class="file-item-header">
+            lib/screens/game_screen.dart
+            <span class="file-tag tag-update">Update</span>
+          </div>
+          <div class="file-item-body">
+            <ul>
+              <li>Replace static <code>jungle_bg.png</code> with <strong>dynamic background asset</strong> keyed to current level</li>
+              <li>Cross-fade transition between backgrounds on level-up</li>
+            </ul>
+          </div>
+        </div>
+        <div class="file-item">
+          <div class="file-item-header">
+            pubspec.yaml
+            <span class="file-tag tag-update">Update</span>
+          </div>
+          <div class="file-item-body">
+            <ul>
+              <li>Register all 6 background assets under <code>assets/images/</code></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="risk">
+        ⚠️ Phase 5 can be done in parallel with Phase 6 and 7 — image generation is independent of coding. Use <code>jungle_bg.png</code> as placeholder for all levels until assets are ready.
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ── Phase 6 ── -->
+  <div class="phase">
+    <div class="phase-header">
+      <div class="phase-number">6</div>
+      <div>
+        <div class="phase-title">Results &amp; Summary Screen</div>
+        <div class="phase-subtitle">Richer post-game screen with full session breakdown</div>
+      </div>
+      <div class="phase-badge">Depends on Phase 1</div>
+    </div>
+    <div class="phase-body">
+
+      <div class="file-list">
+
+        <div class="file-item">
+          <div class="file-item-header">
+            lib/screens/results_screen.dart
+            <span class="file-tag tag-rewrite">Rewrite</span>
+          </div>
+          <div class="file-item-body">
+            <ul>
+              <li>Display <strong>final score</strong> prominently</li>
+              <li>Show <strong>level reached</strong></li>
+              <li>Show <strong>overall accuracy %</strong></li>
+              <li>Show <strong>total questions answered</strong></li>
+              <li>Show <strong>best streak</strong></li>
+              <li>Show <strong>fastest correct answer</strong> (seconds)</li>
+              <li>Show <strong>per-operator breakdown</strong> table (correct / attempted / accuracy % per ×, ÷, +, −)</li>
+              <li>Highlight <strong>weakest operator</strong> with improvement message</li>
+              <li>Show <strong>high score board</strong> (top 5) with current player highlighted</li>
+              <li>Trophy animation if new high score achieved</li>
+              <li>Buttons: <strong>Play Again</strong>, <strong>Change Settings</strong>, <strong>Quit</strong></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="file-item">
+          <div class="file-item-header">
+            lib/data/local_storage.dart
+            <span class="file-tag tag-update">Update</span>
+          </div>
+          <div class="file-item-body">
+            <ul>
+              <li>Add <strong>Board of Honor</strong> storage — top 5 scores with player names</li>
+              <li>Add <strong>personal best per operator combination</strong></li>
+              <li>Remove old single best-score storage (or keep as fallback)</li>
+            </ul>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ── Phase 7 ── -->
+  <div class="phase">
+    <div class="phase-header">
+      <div class="phase-number">7</div>
+      <div>
+        <div class="phase-title">Home Screen &amp; Settings</div>
+        <div class="phase-subtitle">Operator selection, practice mode, starting level</div>
+      </div>
+      <div class="phase-badge">Last phase</div>
+    </div>
+    <div class="phase-body">
+
+      <div class="file-list">
+
+        <div class="file-item">
+          <div class="file-item-header">
+            lib/screens/home_screen.dart
+            <span class="file-tag tag-update">Update</span>
+          </div>
+          <div class="file-item-body">
+            <ul>
+              <li>Add <strong>operator selection</strong> — toggleable chips for ×, ÷, +, − (at least one required)</li>
+              <li>Add <strong>Practice Mode</strong> toggle button</li>
+              <li>Pass selected operators and practice flag into game engine on start</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="file-item">
+          <div class="file-item-header">
+            lib/screens/settings_screen.dart
+            <span class="file-tag tag-update">Update</span>
+          </div>
+          <div class="file-item-body">
+            <ul>
+              <li>Remove <strong>age slider</strong> (replaced by level-based progression)</li>
+              <li>Add <strong>starting level selector</strong> (1–6) for older/advanced players</li>
+              <li>Keep: player name, sound toggle, music toggle, keyboard handedness</li>
+              <li>Add <strong>reset high scores</strong> button</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="file-item">
+          <div class="file-item-header">
+            lib/data/local_storage.dart
+            <span class="file-tag tag-update">Update</span>
+          </div>
+          <div class="file-item-body">
+            <ul>
+              <li>Add persistence for <strong>selected operators</strong></li>
+              <li>Add persistence for <strong>preferred starting level</strong></li>
+              <li>Add persistence for <strong>practice mode preference</strong></li>
+            </ul>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ── Summary ── -->
+  <div class="summary">
+    <div class="summary-header">
+      📊 Scope Summary
+    </div>
+    <div class="summary-body">
+      <table>
+        <thead>
+          <tr><th>Phase</th><th>Files Changed</th><th>New Files</th><th>Assets Needed</th><th>Dependency</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>1 — Game Engine</td><td>math_game.dart, score_manager.dart</td><td>level_manager.dart</td><td>None</td><td>None — start here</td></tr>
+          <tr><td>2 — Question Engine</td><td>question_engine.dart, difficulty.dart</td><td>None</td><td>None</td><td>Phase 1</td></tr>
+          <tr><td>3 — Game Screen UI</td><td>game_screen.dart</td><td>streak_indicator.dart, time_bonus_popup.dart</td><td>None</td><td>Phase 1 &amp; 2</td></tr>
+          <tr><td>4 — Level Transition</td><td>None</td><td>level_transition_screen.dart</td><td>None</td><td>Phase 3</td></tr>
+          <tr><td>5 — Backgrounds</td><td>game_screen.dart, pubspec.yaml</td><td>None</td><td>6 × PNG images</td><td>Parallel</td></tr>
+          <tr><td>6 — Results Screen</td><td>results_screen.dart, local_storage.dart</td><td>None</td><td>None</td><td>Phase 1</td></tr>
+          <tr><td>7 — Home &amp; Settings</td><td>home_screen.dart, settings_screen.dart, local_storage.dart</td><td>None</td><td>None</td><td>Phase 1</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</main>
+
+<footer>
+  Math Monkey &nbsp;·&nbsp; Implementation Plan &nbsp;·&nbsp; Confidential
+</footer>
+
+</body>
+</html>

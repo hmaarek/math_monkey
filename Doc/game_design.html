@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Math Monkey — Game Design Document</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: #f4f7f2;
+      color: #2d2d2d;
+      line-height: 1.7;
+    }
+
+    /* ── Header ── */
+    header {
+      background: linear-gradient(135deg, #3a7d44, #1f4e2b);
+      color: white;
+      padding: 48px 40px 36px;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+    header .emoji { font-size: 64px; }
+    header h1 { font-size: 2.4rem; font-weight: 800; letter-spacing: -1px; }
+    header p  { font-size: 1rem; opacity: 0.8; margin-top: 4px; }
+
+    /* ── Layout ── */
+    main {
+      max-width: 900px;
+      margin: 40px auto;
+      padding: 0 24px 60px;
+      display: flex;
+      flex-direction: column;
+      gap: 36px;
+    }
+
+    /* ── Section cards ── */
+    section {
+      background: white;
+      border-radius: 16px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.07);
+      overflow: hidden;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 18px 28px;
+      border-bottom: 1px solid #eef2ed;
+    }
+    .section-header .icon { font-size: 1.6rem; }
+    .section-header h2 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: #2a5c35;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .section-body { padding: 24px 28px; }
+
+    /* ── Prose ── */
+    p { margin-bottom: 12px; }
+    p:last-child { margin-bottom: 0; }
+
+    /* ── Highlight box ── */
+    .highlight {
+      background: #f0f9f1;
+      border-left: 4px solid #3a7d44;
+      border-radius: 0 8px 8px 0;
+      padding: 14px 18px;
+      margin: 16px 0;
+      font-size: 0.97rem;
+    }
+
+    /* ── Warning box ── */
+    .warning {
+      background: #fff8e1;
+      border-left: 4px solid #f59e0b;
+      border-radius: 0 8px 8px 0;
+      padding: 14px 18px;
+      margin: 16px 0;
+      font-size: 0.97rem;
+    }
+
+    /* ── Penalty box ── */
+    .penalty {
+      background: #fff1f1;
+      border-left: 4px solid #e53935;
+      border-radius: 0 8px 8px 0;
+      padding: 14px 18px;
+      margin: 16px 0;
+      font-size: 0.97rem;
+    }
+
+    /* ── Stat pills ── */
+    .pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .pill {
+      background: #e8f5e9;
+      color: #2a5c35;
+      border: 1px solid #c8e6c9;
+      border-radius: 20px;
+      padding: 6px 16px;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+    .pill.red   { background: #ffebee; color: #c62828; border-color: #ffcdd2; }
+    .pill.amber { background: #fff8e1; color: #e65100; border-color: #ffe0b2; }
+    .pill.blue  { background: #e3f2fd; color: #1565c0; border-color: #bbdefb; }
+
+    /* ── Score table ── */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 16px;
+      font-size: 0.95rem;
+    }
+    thead tr { background: #2a5c35; color: white; }
+    thead th { padding: 12px 16px; text-align: left; font-weight: 600; }
+    tbody tr:nth-child(even) { background: #f4f9f4; }
+    tbody td { padding: 11px 16px; border-bottom: 1px solid #e8f0e8; }
+    tbody tr:last-child td { border-bottom: none; }
+
+    /* ── Milestone chips ── */
+    .milestones {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 14px;
+    }
+    .milestone {
+      background: #fff8e1;
+      border: 1.5px solid #f59e0b;
+      border-radius: 8px;
+      padding: 8px 14px;
+      text-align: center;
+      font-size: 0.88rem;
+    }
+    .milestone .score { font-size: 1.05rem; font-weight: 800; color: #b45309; }
+    .milestone .label { color: #78716c; font-size: 0.78rem; }
+
+    /* ── Flow steps ── */
+    .flow {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+      margin-top: 8px;
+    }
+    .flow-step {
+      display: flex;
+      gap: 16px;
+      align-items: flex-start;
+      padding: 14px 0;
+      border-bottom: 1px dashed #e0e0e0;
+    }
+    .flow-step:last-child { border-bottom: none; }
+    .step-num {
+      background: #3a7d44;
+      color: white;
+      border-radius: 50%;
+      width: 32px;
+      height: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 0.9rem;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+    .step-num.red { background: #e53935; }
+    .step-body strong { display: block; margin-bottom: 2px; }
+
+    /* ── Operator grid ── */
+    .op-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-top: 14px;
+    }
+    .op-card {
+      border-radius: 12px;
+      padding: 18px 10px;
+      text-align: center;
+      border: 2px solid transparent;
+    }
+    .op-card .op-symbol { font-size: 2rem; font-weight: 900; }
+    .op-card .op-pts { font-size: 0.85rem; margin-top: 6px; font-weight: 600; }
+    .op-card.mul { background: #fce4ec; border-color: #f48fb1; color: #880e4f; }
+    .op-card.div { background: #e8eaf6; border-color: #9fa8da; color: #283593; }
+    .op-card.add { background: #e8f5e9; border-color: #a5d6a7; color: #1b5e20; }
+    .op-card.sub { background: #fff8e1; border-color: #ffe082; color: #e65100; }
+
+    /* ── Enhancement cards ── */
+    .enh-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .enh-card {
+      border-radius: 12px;
+      border: 1.5px solid #e0e0e0;
+      overflow: hidden;
+    }
+    .enh-card-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 18px;
+      font-weight: 700;
+      font-size: 1rem;
+    }
+    .enh-card-header .enh-icon { font-size: 1.4rem; }
+    .enh-card-header .badge {
+      margin-left: auto;
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 20px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .enh-card-body {
+      padding: 14px 18px;
+      font-size: 0.95rem;
+      border-top: 1px solid #f0f0f0;
+      background: #fafafa;
+      line-height: 1.7;
+    }
+    .enh-card-body ul {
+      margin-left: 18px;
+      margin-top: 6px;
+    }
+    .enh-card-body li { margin-bottom: 4px; }
+
+    /* Priority colour themes */
+    .priority-high .enh-card-header { background: #fff1f1; color: #b71c1c; }
+    .priority-high .badge { background: #e53935; color: white; }
+    .priority-high { border-color: #ef9a9a; }
+
+    .priority-medium .enh-card-header { background: #fffde7; color: #e65100; }
+    .priority-medium .badge { background: #f59e0b; color: white; }
+    .priority-medium { border-color: #ffe082; }
+
+    .priority-concern .enh-card-header { background: #f3e5f5; color: #6a1b9a; }
+    .priority-concern .badge { background: #8e24aa; color: white; }
+    .priority-concern { border-color: #ce93d8; }
+
+    /* ── Priority group label ── */
+    .priority-label {
+      font-size: 0.8rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      padding: 6px 0 10px;
+      color: #9e9e9e;
+    }
+
+    /* ── Footer ── */
+    footer {
+      text-align: center;
+      font-size: 0.82rem;
+      color: #9e9e9e;
+      padding: 24px;
+      border-top: 1px solid #e0e0e0;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="emoji">🐒</div>
+  <div>
+    <h1>Math Monkey</h1>
+    <p>Game Design Document &nbsp;·&nbsp; v2.0 &nbsp;·&nbsp; April 2026</p>
+  </div>
+</header>
+
+<main>
+
+  <!-- ── Core Loop ── -->
+  <section>
+    <div class="section-header">
+      <span class="icon">🎯</span>
+      <h2>Core Game Loop</h2>
+    </div>
+    <div class="section-body">
+      <p>Math Monkey is a <strong>survival / endurance</strong> math game. The player answers arithmetic questions against a live countdown timer. The game ends the moment the timer hits zero — there is no question limit and no fixed number of rounds.</p>
+      <div class="highlight">
+        <strong>Goal:</strong> Stay alive as long as possible by answering correctly and hitting score milestones that reward bonus time.
+      </div>
+      <p>The longer the player survives, the harder the questions get. The only way to extend play time is by accumulating enough points to unlock time bonuses.</p>
+    </div>
+  </section>
+
+  <!-- ── Timer ── -->
+  <section>
+    <div class="section-header">
+      <span class="icon">⏱️</span>
+      <h2>Timer</h2>
+    </div>
+    <div class="section-body">
+      <div class="pills">
+        <span class="pill">Starts at 40 seconds</span>
+        <span class="pill">Counts down continuously</span>
+        <span class="pill amber">Game over at 0</span>
+      </div>
+      <br/>
+      <p>The timer runs from the moment the game starts and never pauses during normal play. The player watches it drain in real time — urgency is always present.</p>
+      <p>The only way to gain time back is by reaching <strong>score milestones</strong> that grant bonus seconds (see Time Bonuses section).</p>
+      <div class="warning">
+        <strong>Game Over Condition:</strong> Timer reaches zero → game ends immediately with the message "Time is Over!" — regardless of score or level.
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Wrong Answer Penalty ── -->
+  <section>
+    <div class="section-header">
+      <span class="icon">❌</span>
+      <h2>Wrong Answer Penalty</h2>
+    </div>
+    <div class="section-body">
+      <p>When a player submits a wrong answer, the game does <strong>not</strong> deduct points. Instead, the penalty is purely time-based and designed to be viscerally felt:</p>
+      <div class="flow">
+        <div class="flow-step">
+          <div class="step-num red">1</div>
+          <div class="step-body">
+            <strong>Correct answer is revealed on screen</strong>
+            Player sees what the right answer was.
+          </div>
+        </div>
+        <div class="flow-step">
+          <div class="step-num red">2</div>
+          <div class="step-body">
+            <strong>Timer keeps running for 3 seconds</strong>
+            Player is locked out — cannot type or submit. They watch helplessly as 3 seconds drain from their remaining time.
+          </div>
+        </div>
+        <div class="flow-step">
+          <div class="step-num red">3</div>
+          <div class="step-body">
+            <strong>Next question appears</strong>
+            Game resumes normally after the 3-second lockout.
+          </div>
+        </div>
+      </div>
+      <div class="penalty">
+        <strong>Design intent:</strong> The player sees the timer ticking against them while they can do nothing — this is far more impactful than a silent point deduction. It also teaches the correct answer before moving on.
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Scoring ── -->
+  <section>
+    <div class="section-header">
+      <span class="icon">⭐</span>
+      <h2>Scoring</h2>
+    </div>
+    <div class="section-body">
+      <div class="op-grid">
+        <div class="op-card mul">
+          <div class="op-symbol">×</div>
+          <div class="op-pts">10 pts / correct</div>
+        </div>
+        <div class="op-card div">
+          <div class="op-symbol">÷</div>
+          <div class="op-pts">10 pts / correct</div>
+        </div>
+        <div class="op-card add">
+          <div class="op-symbol">+</div>
+          <div class="op-pts">5 pts / correct</div>
+        </div>
+        <div class="op-card sub">
+          <div class="op-symbol">−</div>
+          <div class="op-pts">5 pts / correct</div>
+        </div>
+      </div>
+      <br/>
+      <div class="highlight">
+        Wrong answers do <strong>not</strong> deduct points. The penalty is time loss only (see above).
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Time Bonuses ── -->
+  <section>
+    <div class="section-header">
+      <span class="icon">🎁</span>
+      <h2>Time Bonus Milestones</h2>
+    </div>
+    <div class="section-body">
+      <p>When a player's cumulative score crosses one of the following milestones, they receive <strong>+20 seconds</strong> added to the timer. This is the primary survival mechanic — skilled players can theoretically play indefinitely.</p>
+      <div class="milestones">
+        <div class="milestone"><div class="score">50</div><div class="label">+20s</div></div>
+        <div class="milestone"><div class="score">120</div><div class="label">+20s</div></div>
+        <div class="milestone"><div class="score">160</div><div class="label">+20s</div></div>
+        <div class="milestone"><div class="score">240</div><div class="label">+20s</div></div>
+        <div class="milestone"><div class="score">380</div><div class="label">+20s</div></div>
+        <div class="milestone"><div class="score">640</div><div class="label">+20s</div></div>
+        <div class="milestone"><div class="score">1020</div><div class="label">+20s</div></div>
+        <div class="milestone"><div class="score">1560</div><div class="label">+20s</div></div>
+        <div class="milestone"><div class="score">2300</div><div class="label">+20s</div></div>
+        <div class="milestone"><div class="score">3280</div><div class="label">+20s</div></div>
+        <div class="milestone"><div class="score">4520</div><div class="label">+20s</div></div>
+      </div>
+      <br/>
+      <div class="warning">
+        Each milestone can only be triggered <strong>once per game session</strong>. A star splash animation and bonus sound play when a milestone is reached.
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Difficulty Levels ── -->
+  <section>
+    <div class="section-header">
+      <span class="icon">📈</span>
+      <h2>Difficulty Levels</h2>
+    </div>
+    <div class="section-body">
+      <p>There are <strong>6 difficulty levels</strong>. The player advances through them by answering a required number of questions correctly at each level. Level advancement triggers a trophy animation.</p>
+      <table>
+        <thead>
+          <tr>
+            <th>Level</th>
+            <th>Number Range</th>
+            <th>Questions to Advance</th>
+            <th>Notes</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>1</td><td>0 – 5</td><td>10</td><td>Introductory, single digits</td></tr>
+          <tr><td>2</td><td>2 – 8</td><td>10</td><td>Still easy</td></tr>
+          <tr><td>3</td><td>5 – 12</td><td>50</td><td>Increasing difficulty</td></tr>
+          <tr><td>4</td><td>6 – 14</td><td>50</td><td>Moderate</td></tr>
+          <tr><td>5</td><td>7 – 20</td><td>100</td><td>Harder</td></tr>
+          <tr><td>6</td><td>20 – 99</td><td>100</td><td>Expert — game continues indefinitely</td></tr>
+        </tbody>
+      </table>
+      <br/>
+      <div class="highlight">
+        <strong>Multiplication/Division special rule:</strong> In levels 1–4, the first operand is limited to a single digit to keep answers manageable for younger players.
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Operators ── -->
+  <section>
+    <div class="section-header">
+      <span class="icon">🔢</span>
+      <h2>Operator Selection</h2>
+    </div>
+    <div class="section-body">
+      <p>Before starting, the player selects which arithmetic operations to include in the game. Any combination is valid.</p>
+      <div class="pills">
+        <span class="pill">Multiplication ×</span>
+        <span class="pill">Division ÷</span>
+        <span class="pill">Addition +</span>
+        <span class="pill">Subtraction −</span>
+      </div>
+      <br/>
+      <p><strong>Generation rules:</strong></p>
+      <ul style="margin-left: 20px; margin-top: 8px; line-height: 2;">
+        <li>Division: denominator is never zero; result is always a whole number</li>
+        <li>Subtraction: larger number always comes first (no negative results)</li>
+        <li>Questions are pre-generated in batches of 100 per level and reshuffled when exhausted</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ── Game Modes ── -->
+  <section>
+    <div class="section-header">
+      <span class="icon">🎮</span>
+      <h2>Game Modes</h2>
+    </div>
+    <div class="section-body">
+      <table>
+        <thead>
+          <tr><th>Feature</th><th>Normal Mode</th><th>Practice Mode</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Timer</td><td>✅ 40s countdown</td><td>❌ No timer</td></tr>
+          <tr><td>Score</td><td>✅ Tracked</td><td>❌ Not recorded</td></tr>
+          <tr><td>High scores</td><td>✅ Saved</td><td>❌ Not saved</td></tr>
+          <tr><td>Wrong answer penalty</td><td>✅ 3s lockout</td><td>✅ 3s lockout (no timer impact)</td></tr>
+          <tr><td>Difficulty progression</td><td>✅ Yes</td><td>✅ Yes</td></tr>
+          <tr><td>Time bonuses</td><td>✅ Yes</td><td>❌ No</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ── High Score Board ── -->
+  <section>
+    <div class="section-header">
+      <span class="icon">🏆</span>
+      <h2>High Score Board of Honor</h2>
+    </div>
+    <div class="section-body">
+      <div class="pills">
+        <span class="pill blue">Top 5 scores saved</span>
+        <span class="pill blue">Player name recorded</span>
+        <span class="pill blue">Persisted locally</span>
+      </div>
+      <br/>
+      <p>After each game, the player's score is compared against the top 5. If they place, a trophy animation plays:</p>
+      <ul style="margin-left: 20px; margin-top: 8px; line-height: 2.2;">
+        <li>🥇 <strong>1st place:</strong> "highscore1" fanfare sound</li>
+        <li>🥈 <strong>2nd–5th place:</strong> "ranked" sound + trophy animation</li>
+      </ul>
+      <p style="margin-top: 12px;">The board can be reset from the results screen with a confirmation dialog.</p>
+    </div>
+  </section>
+
+  <!-- ── Win/Lose ── -->
+  <section>
+    <div class="section-header">
+      <span class="icon">🏁</span>
+      <h2>Win / Lose Conditions</h2>
+    </div>
+    <div class="section-body">
+      <div class="flow">
+        <div class="flow-step">
+          <div class="step-num red">✕</div>
+          <div class="step-body">
+            <strong>Lose — Timer hits zero</strong>
+            "Time is Over!" screen shown with final score and leaderboard placement.
+          </div>
+        </div>
+        <div class="flow-step">
+          <div class="step-num">∞</div>
+          <div class="step-body">
+            <strong>No win condition</strong>
+            There is no ceiling. A skilled player who keeps earning time bonuses can play indefinitely. The goal is to maximize score, not to finish.
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Proposed Enhancements ── -->
+  <section>
+    <div class="section-header">
+      <span class="icon">💡</span>
+      <h2>Proposed Enhancements</h2>
+    </div>
+    <div class="section-body">
+
+      <div class="priority-label">🔴 High Priority</div>
+      <div class="enh-grid">
+
+        <div class="enh-card priority-high">
+          <div class="enh-card-header">
+            <span class="enh-icon">🔥</span>
+            Streak Bonus
+            <span class="badge">High</span>
+          </div>
+          <div class="enh-card-body">
+            <p>Consecutive correct answers reward the player with extra points or a small time boost.</p>
+            <ul>
+              <li>Every <strong>3 correct answers in a row</strong> → +1 second added to the timer</li>
+              <li>Streak counter resets on any wrong answer or timeout</li>
+              <li>Visual streak fire indicator shown on screen (grows with streak)</li>
+              <li>Multiplier bonus: score per correct answer increases by 10% for each 3-streak tier</li>
+            </ul>
+            <div class="highlight" style="margin-top:10px;">
+              <strong>Design intent:</strong> Rewards focus and momentum. Keeps skilled players engaged beyond just the time bonus milestones.
+            </div>
+          </div>
+        </div>
+
+        <div class="enh-card priority-high">
+          <div class="enh-card-header">
+            <span class="enh-icon">⚡</span>
+            Visual Timer Urgency Feedback
+            <span class="badge">High</span>
+          </div>
+          <div class="enh-card-body">
+            <p>The game environment reacts visually as the timer drains to amplify urgency:</p>
+            <ul>
+              <li><strong>≤ 10 seconds:</strong> Banana bar pulses / shakes</li>
+              <li><strong>≤ 5 seconds:</strong> Screen edges flash red with each tick</li>
+              <li><strong>≤ 3 seconds:</strong> Monkey switches to panic GIF (already implemented)</li>
+            </ul>
+            <div class="highlight" style="margin-top:10px;">
+              <strong>Design intent:</strong> Kids respond strongly to environmental cues. Multiple feedback channels (visual + audio + animation) increase tension without adding complexity.
+            </div>
+          </div>
+        </div>
+
+        <div class="enh-card priority-high">
+          <div class="enh-card-header">
+            <span class="enh-icon">📊</span>
+            Per-Operator Score Breakdown
+            <span class="badge">High</span>
+          </div>
+          <div class="enh-card-body">
+            <p>The results screen shows a breakdown of performance by operator type:</p>
+            <ul>
+              <li>Correct / total attempted for each operator (×, ÷, +, −)</li>
+              <li>Accuracy % per operator</li>
+              <li>Weakest operator highlighted — e.g. "Work on your division! 🎯"</li>
+            </ul>
+            <div class="highlight" style="margin-top:10px;">
+              <strong>Design intent:</strong> Gives parents and teachers actionable insight into which areas need more practice.
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <br/>
+      <div class="priority-label">🟡 Medium Priority</div>
+      <div class="enh-grid">
+
+        <div class="enh-card priority-medium">
+          <div class="enh-card-header">
+            <span class="enh-icon">🛡️</span>
+            Grace Period at Start
+            <span class="badge">Medium</span>
+          </div>
+          <div class="enh-card-body">
+            <p>A <strong>5-second non-draining countdown</strong> before the timer starts at the beginning of each game.</p>
+            <ul>
+              <li>First question is shown during this period</li>
+              <li>Timer display shows "Ready…" then begins counting</li>
+              <li>Gives new / younger players time to read the first question calmly</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="enh-card priority-medium">
+          <div class="enh-card-header">
+            <span class="enh-icon">🍌</span>
+            Bonus Time Animation
+            <span class="badge">Medium</span>
+          </div>
+          <div class="enh-card-body">
+            <p>When a score milestone is reached and +20s is awarded, the event is made clearly visible:</p>
+            <ul>
+              <li>Banana bar flashes gold and a new banana briefly appears before settling</li>
+              <li><strong>"+20s"</strong> text floats up and fades out above the banana bar</li>
+              <li>Distinct celebratory sound (different from correct answer sound)</li>
+              <li>Monkey briefly switches to celebrating GIF</li>
+            </ul>
+            <div class="highlight" style="margin-top:10px;">
+              <strong>Design intent:</strong> Without visible feedback, players may not notice the bonus fired. Making it theatrical turns a mechanic into a reward moment.
+            </div>
+          </div>
+        </div>
+
+        <div class="enh-card priority-medium">
+          <div class="enh-card-header">
+            <span class="enh-icon">🏅</span>
+            Personal Best per Operator Combination
+            <span class="badge">Medium</span>
+          </div>
+          <div class="enh-card-body">
+            <p>Store separate best scores for different operator configurations:</p>
+            <ul>
+              <li>Best score for × ÷ only</li>
+              <li>Best score for + − only</li>
+              <li>Best score for all operators combined</li>
+              <li>Any other combination the player has tried</li>
+            </ul>
+            <div class="highlight" style="margin-top:10px;">
+              <strong>Design intent:</strong> Encourages replayability. A player who mastered addition can chase a new personal best in multiplication without competing against an unfair score.
+            </div>
+          </div>
+        </div>
+
+        <div class="enh-card priority-medium">
+          <div class="enh-card-header">
+            <span class="enh-icon">📋</span>
+            Session Summary Screen
+            <span class="badge">Medium</span>
+          </div>
+          <div class="enh-card-body">
+            <p>After game over, show a richer results screen beyond just the score:</p>
+            <ul>
+              <li>Total questions answered</li>
+              <li>Overall accuracy %</li>
+              <li>Highest streak achieved</li>
+              <li>Difficulty level reached</li>
+              <li>Fastest correct answer (seconds)</li>
+              <li>Per-operator accuracy breakdown</li>
+            </ul>
+            <div class="highlight" style="margin-top:10px;">
+              <strong>Design intent:</strong> Parents and teachers get actionable data. Kids feel their full effort is recognised, not just the final number.
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <br/>
+      <div class="priority-label">🟡 Medium Priority (continued)</div>
+      <div class="enh-grid">
+
+        <div class="enh-card priority-medium">
+          <div class="enh-card-header">
+            <span class="enh-icon">🌍</span>
+            Level-Specific Backgrounds &amp; Transition Screen
+            <span class="badge">Medium</span>
+          </div>
+          <div class="enh-card-body">
+            <p>Each difficulty level has its own distinct background, giving a strong sense of progression and making the game feel like a journey through different jungle worlds.</p>
+
+            <table style="margin-top:14px;">
+              <thead>
+                <tr>
+                  <th>Level</th>
+                  <th>Theme</th>
+                  <th>Background Feel</th>
+                  <th>Suggested Palette</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td>1</td><td>🌿 Jungle Clearing</td><td>Bright daytime jungle (current background)</td><td>Greens, sky blue</td></tr>
+                <tr><td>2</td><td>🌺 Flower Garden</td><td>Colourful garden with large tropical flowers</td><td>Pinks, yellows, purples</td></tr>
+                <tr><td>3</td><td>🌊 Riverside</td><td>Jungle river bank, water reflections</td><td>Blues, teals, sandy browns</td></tr>
+                <tr><td>4</td><td>🌋 Volcano Island</td><td>Rocky volcanic terrain, lava glow on horizon</td><td>Oranges, reds, dark greys</td></tr>
+                <tr><td>5</td><td>🌙 Night Jungle</td><td>Dark jungle at night, moonlight, fireflies</td><td>Deep blues, purples, glowing greens</td></tr>
+                <tr><td>6</td><td>⭐ Sky Kingdom</td><td>Above the clouds, floating islands, golden light</td><td>Golds, whites, light blues</td></tr>
+              </tbody>
+            </table>
+
+            <br/>
+            <p><strong>Level Transition Screen</strong></p>
+            <p>When the player advances to a new level, a brief full-screen transition is shown before gameplay resumes:</p>
+            <ul>
+              <li>Timer is <strong>paused</strong> during the transition</li>
+              <li>New background fades in behind a centred announcement panel</li>
+              <li>Panel shows: level number, level name/theme, and a short motivational line<br/>
+                e.g. <em>"Level 3 — Riverside! Numbers are getting bigger. Stay sharp! 🐒"</em></li>
+              <li>Monkey appears in a celebratory pose (correct GIF)</li>
+              <li>Trophy / star animation plays</li>
+              <li>"Tada" sound effect</li>
+              <li>Transition auto-dismisses after <strong>2.5 seconds</strong> — no tap required</li>
+              <li>New background persists for the rest of that level</li>
+            </ul>
+
+            <div class="highlight" style="margin-top:12px;">
+              <strong>Design intent:</strong> Changing the scenery makes progression feel like a real journey. Kids are motivated to reach the next world rather than just the next score number. The brief pause also acts as a natural breather between difficulty jumps.
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <br/>
+      <div class="priority-label">⚠️ Design Concern</div>
+      <div class="enh-grid">
+
+        <div class="enh-card priority-concern">
+          <div class="enh-card-header">
+            <span class="enh-icon">📐</span>
+            Milestone Gap at High Scores
+            <span class="badge">Review</span>
+          </div>
+          <div class="enh-card-body">
+            <p>The gap between the last two milestones is very wide:</p>
+            <ul>
+              <li><strong>3280 → 4520</strong> = 1,240 point gap</li>
+              <li>At 10 pts per question = <strong>124 consecutive correct answers</strong> with no time reward</li>
+              <li>This creates a very difficult "dead zone" for advanced players</li>
+            </ul>
+            <div class="penalty" style="margin-top:10px;">
+              <strong>Proposed fix:</strong> After the final milestone (4520), switch to a <strong>repeating bonus</strong> — every additional 500 points grants +10 seconds. This keeps expert players rewarded indefinitely without making the game too easy.
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  Math Monkey &nbsp;·&nbsp; Game Design Document &nbsp;·&nbsp; Confidential
+</footer>
+
+</body>
+</html>
