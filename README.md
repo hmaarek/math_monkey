@@ -1,4 +1,4 @@
-# math_blitz
+# math_monkey
 
 A new Flutter project.
 
