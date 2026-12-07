@@ -14,7 +14,11 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   late String _playerName;
-  late int _bestScore;
+  late int    _bestScore;
+
+  // ── Game-setup state ────────────────────────────────────────────────────────
+  late Set<Operation> _selectedOps;
+  late bool           _trainingMode;
 
   @override
   void initState() {
@@ -30,24 +34,168 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _reload() {
+    final indices = LocalStorage.getEnabledOperationIndices();
     setState(() {
-      _playerName = LocalStorage.getPlayerName();
-      _bestScore = LocalStorage.getBestScore();
+      _playerName   = LocalStorage.getPlayerName();
+      _bestScore    = LocalStorage.getBestScore();
+      _selectedOps  = indices.map((i) => Operation.values[i]).toSet();
+      _trainingMode = LocalStorage.isTrainingMode();
     });
+  }
+
+  void _toggleOp(Operation op) {
+    setState(() {
+      if (_selectedOps.contains(op) && _selectedOps.length > 1) {
+        _selectedOps.remove(op);
+      } else {
+        _selectedOps.add(op);
+      }
+    });
+    LocalStorage.setEnabledOperationIndices(
+      _selectedOps.map((o) => o.index).toList(),
+    );
+  }
+
+  void _toggleTraining(bool v) {
+    setState(() => _trainingMode = v);
+    LocalStorage.setTrainingMode(v);
   }
 
   void _play() {
     AudioManager.stopBgm();
-    final age = LocalStorage.getAge();
-    final group = Difficulty.ageGroupFromAge(age);
-    final config = Difficulty.configFor(group);
     Navigator.push(
       context,
-      MaterialPageRoute(builder: (_) => GameScreen(config: config)),
+      MaterialPageRoute(
+        builder: (_) => GameScreen(
+          enabledOperations: _selectedOps.toList(),
+          startingLevel:     1,
+          practiceMode:      _trainingMode,
+        ),
+      ),
     ).then((_) {
       _reload();
       AudioManager.playBgm();
     });
+  }
+
+  // ── Operator chip ──────────────────────────────────────────────────────────
+
+  static const _opMeta = [
+    (op: Operation.addition,       emoji: '➕', label: 'Add'),
+    (op: Operation.subtraction,    emoji: '➖', label: 'Sub'),
+    (op: Operation.multiplication, emoji: '✖️', label: 'Mul'),
+    (op: Operation.division,       emoji: '➗', label: 'Div'),
+  ];
+
+  Widget _opChip(Operation op, String emoji, String label) {
+    final on = _selectedOps.contains(op);
+    return GestureDetector(
+      onTap: () => _toggleOp(op),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        curve: Curves.easeOut,
+        width: 62,
+        height: 62,
+        decoration: BoxDecoration(
+          color: on ? Colors.amber : Colors.white.withValues(alpha: 0.25),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: on ? const Color(0xFFD4A017) : Colors.white38,
+            width: 2.5,
+          ),
+          boxShadow: on
+              ? [
+                  BoxShadow(
+                    color: Colors.amber.withValues(alpha: 0.5),
+                    blurRadius: 10,
+                    spreadRadius: 1,
+                  )
+                ]
+              : null,
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(emoji, style: const TextStyle(fontSize: 22)),
+            const SizedBox(height: 2),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 10,
+                fontWeight: FontWeight.w700,
+                color: on ? const Color(0xFF3E2000) : Colors.white70,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ── Setup card ─────────────────────────────────────────────────────────────
+
+  Widget _setupCard() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.18),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: Colors.white38, width: 1.5),
+      ),
+      child: Column(
+        children: [
+          // Operator row
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            children: _opMeta
+                .map((m) => _opChip(m.op, m.emoji, m.label))
+                .toList(),
+          ),
+
+          const SizedBox(height: 14),
+          Divider(color: Colors.white30, height: 1),
+          const SizedBox(height: 10),
+
+          // Training mode row
+          Row(
+            children: [
+              const Text('🎓', style: TextStyle(fontSize: 22)),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Training mode',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 15,
+                      ),
+                    ),
+                    Text(
+                      'No timer · score not saved',
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: 0.7),
+                        fontSize: 11,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Switch(
+                value: _trainingMode,
+                onChanged: _toggleTraining,
+                activeColor: Colors.amber,
+                activeTrackColor: Colors.amber.withValues(alpha: 0.4),
+                inactiveThumbColor: Colors.white54,
+                inactiveTrackColor: Colors.white24,
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -137,29 +285,31 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ],
 
-                // Push the monkey + button group down
                 const Spacer(),
-                const SizedBox(height: 76),
 
-                // Monkey GIF — sized to ~42% of screen height
+                // Monkey
                 Image.asset(
                   'assets/images/monkey.gif',
-                  height: screenHeight * 0.52,
+                  height: screenHeight * 0.34,
                   fit: BoxFit.contain,
-                  errorBuilder: (_, __, ___) => const Text(
-                    '🐒',
-                    style: TextStyle(fontSize: 10), //100
-                  ),
+                  errorBuilder: (_, __, ___) =>
+                      const Text('🐒', style: TextStyle(fontSize: 80)),
                 ),
 
-                // Play Now button — raised up into the monkey by 24px
-                Transform.translate(
-                  offset: const Offset(0, -100),  //-24
-                  child: SizedBox(
+                const SizedBox(height: 12),
+
+                // Setup card
+                _setupCard(),
+
+                const SizedBox(height: 16),
+
+                // Play button
+                SizedBox(
                   width: double.infinity,
                   child: ElevatedButton(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.amber,
+                      backgroundColor:
+                          _trainingMode ? Colors.teal : Colors.amber,
                       foregroundColor: const Color(0xFF1A1A2E),
                       padding: const EdgeInsets.symmetric(vertical: 20),
                       shape: RoundedRectangleBorder(
@@ -168,17 +318,16 @@ class _HomeScreenState extends State<HomeScreen> {
                       elevation: 8,
                     ),
                     onPressed: _play,
-                    child: const Text(
-                      'Play Now',
-                      style: TextStyle(
+                    child: Text(
+                      _trainingMode ? '🎓  Start Training' : '▶  Play Now',
+                      style: const TextStyle(
                         fontSize: 22,
                         fontWeight: FontWeight.w900,
                       ),
                     ),
                   ),
-                )), // Transform + SizedBox
+                ),
 
-                // Push version text to bottom
                 const Spacer(),
 
                 const Text(

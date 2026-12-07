@@ -38,11 +38,16 @@ class _ResultsScreenState extends State<ResultsScreen>
     _saveAndAnimate();
   }
 
+  bool get _isPractice =>
+      widget.summary['practiceMode'] as bool? ?? false;
+
   Future<void> _saveAndAnimate() async {
-    final prev = LocalStorage.getBestScore();
-    await LocalStorage.saveScore(widget.summary);
-    final curr = LocalStorage.getBestScore();
-    setState(() => _isNewBest = curr > prev);
+    if (!_isPractice) {
+      final prev = LocalStorage.getBestScore();
+      await LocalStorage.saveScore(widget.summary);
+      final curr = LocalStorage.getBestScore();
+      setState(() => _isNewBest = curr > prev);
+    }
     _slideIn.forward();
     if (_isNewBest) _confetti.play();
   }
@@ -98,8 +103,31 @@ class _ResultsScreenState extends State<ResultsScreen>
                 child: Column(
                   children: [
                     const SizedBox(height: 32),
+                    if (_isPractice) ...[
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 16, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: Colors.teal.withValues(alpha: 0.25),
+                          borderRadius: BorderRadius.circular(20),
+                          border:
+                              Border.all(color: Colors.tealAccent, width: 1.5),
+                        ),
+                        child: const Text(
+                          '🎓  Training Session  ·  Not Saved',
+                          style: TextStyle(
+                            color: Colors.tealAccent,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                    ],
                     Text(
-                      _isNewBest ? '🏆 New Best!' : 'Round Over!',
+                      _isPractice
+                          ? 'Training Done!'
+                          : (_isNewBest ? '🏆 New Best!' : 'Round Over!'),
                       style: const TextStyle(
                         color: Colors.white,
                         fontSize: 32,
@@ -204,13 +232,14 @@ class _ResultsScreenState extends State<ResultsScreen>
                               elevation: 6,
                             ),
                             onPressed: () {
-                              final age = LocalStorage.getAge();
-                              final group = Difficulty.ageGroupFromAge(age);
-                              final config = Difficulty.configFor(group);
                               Navigator.pushReplacement(
                                 context,
                                 MaterialPageRoute(
-                                  builder: (_) => GameScreen(config: config),
+                                  builder: (_) => GameScreen(
+                                    enabledOperations:
+                                        Operation.values.toList(),
+                                    startingLevel: 1,
+                                  ),
                                 ),
                               );
                             },

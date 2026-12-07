@@ -1,4 +1,4 @@
-package com.mathblitz.math_monkey
+package com.alqalamsoftware.mathblitz.math_monkey
 
 import io.flutter.embedding.android.FlutterActivity
 

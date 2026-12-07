@@ -428,6 +428,10 @@
     </div>
     <div class="section-body">
       <p>There are <strong>6 difficulty levels</strong>. The player advances through them by answering a required number of questions correctly at each level. Level advancement triggers a trophy animation.</p>
+      <div class="highlight">
+        <strong>Key design principle:</strong> Levels change only the <strong>number range</strong> — the same operators selected by the player before the game apply on every level. This matches the original Android Math Monkey design and gives the player full control over which operations they practice.
+      </div>
+      <br/>
       <table>
         <thead>
           <tr>
@@ -443,12 +447,12 @@
           <tr><td>3</td><td>5 – 12</td><td>50</td><td>Increasing difficulty</td></tr>
           <tr><td>4</td><td>6 – 14</td><td>50</td><td>Moderate</td></tr>
           <tr><td>5</td><td>7 – 20</td><td>100</td><td>Harder</td></tr>
-          <tr><td>6</td><td>20 – 99</td><td>100</td><td>Expert — game continues indefinitely</td></tr>
+          <tr><td>6</td><td>20 – 99</td><td>∞</td><td>Expert — game continues indefinitely</td></tr>
         </tbody>
       </table>
       <br/>
       <div class="highlight">
-        <strong>Multiplication/Division special rule:</strong> In levels 1–4, the first operand is limited to a single digit to keep answers manageable for younger players.
+        <strong>Multiplication/Division special rule:</strong> The first operand is always single-digit (≤ 9) across all levels to keep multiplication table answers manageable. Division always produces a whole-number result.
       </div>
     </div>
   </section>
@@ -460,19 +464,20 @@
       <h2>Operator Selection</h2>
     </div>
     <div class="section-body">
-      <p>Before starting, the player selects which arithmetic operations to include in the game. Any combination is valid.</p>
+      <p>Before starting, the player selects which arithmetic operations to include in the game via checkboxes. At least one must be selected. The chosen operators apply to <strong>all 6 levels</strong> — they are never restricted or unlocked by level.</p>
       <div class="pills">
-        <span class="pill">Multiplication ×</span>
-        <span class="pill">Division ÷</span>
         <span class="pill">Addition +</span>
         <span class="pill">Subtraction −</span>
+        <span class="pill">Multiplication ×</span>
+        <span class="pill">Division ÷</span>
       </div>
       <br/>
       <p><strong>Generation rules:</strong></p>
       <ul style="margin-left: 20px; margin-top: 8px; line-height: 2;">
+        <li>Subtraction: larger number always first — result is always ≥ 1 (no negatives, no zero)</li>
         <li>Division: denominator is never zero; result is always a whole number</li>
-        <li>Subtraction: larger number always comes first (no negative results)</li>
-        <li>Questions are pre-generated in batches of 100 per level and reshuffled when exhausted</li>
+        <li>Multiplication: first operand is always single-digit (≤ 9)</li>
+        <li>Questions are generated on-demand using the current level's number range</li>
       </ul>
     </div>
   </section>
@@ -630,11 +635,12 @@
             <span class="badge">Medium</span>
           </div>
           <div class="enh-card-body">
-            <p>A <strong>5-second non-draining countdown</strong> before the timer starts at the beginning of each game.</p>
+            <p>A <strong>5-second non-draining countdown</strong> before the timer and first question appear.</p>
             <ul>
-              <li>First question is shown during this period</li>
-              <li>Timer display shows "Ready…" then begins counting</li>
-              <li>Gives new / younger players time to read the first question calmly</li>
+              <li>Large countdown (5 → 4 → 3 → 2 → 1) displayed over the jungle background</li>
+              <li>Question card and keyboard are hidden — player just watches the countdown</li>
+              <li>Timer is frozen at 40 s during this period</li>
+              <li>First question appears and timer starts the moment countdown ends</li>
             </ul>
           </div>
         </div>

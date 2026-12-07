@@ -18,6 +18,7 @@ class AudioManager {
         'click.wav',
         'game_over.mp3',
         'level_up.mp3',
+        'time_bonus.wav',
       ]);
     } catch (_) {}
   }
@@ -49,12 +50,14 @@ class AudioManager {
     FlameAudio.play(file, volume: volume).catchError((_) {});
   }
 
-  static void correct()  => _sfx('correct.mp3');
-  static void wrong()    => _sfx('wrong.mp3');
-  static void tick()     => _sfx('tick.wav',      volume: 0.5);
-  static void gameOver() => _sfx('game_over.mp3');
-  static void levelUp()  => _sfx('level_up.mp3');
-  static void keyClick() => _sfx('click.wav', volume: 0.6);
+  static void correct()   => _sfx('correct.mp3');
+  static void wrong()     => _sfx('wrong.mp3');
+  static void tick()      => _sfx('tick.wav',       volume: 0.5);
+  static void gameOver()  => _sfx('game_over.mp3');
+  static void levelUp()   => _sfx('level_up.mp3');
+  static void keyClick()  => _sfx('click.wav',      volume: 0.6);
+  // Celebratory chime when bonus time is awarded — add assets/audio/time_bonus.wav
+  static void timeBonus() => _sfx('time_bonus.wav', volume: 0.9);
 
   // ── Settings ────────────────────────────────────────────────────────────────
 

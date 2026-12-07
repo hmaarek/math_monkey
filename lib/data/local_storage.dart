@@ -35,6 +35,19 @@ class LocalStorage {
   static Future<void> setKeyboardOnLeft(bool v) =>
       _settings.put('keyboardLeft', v);
 
+  // Enabled operation indices (0=+, 1=−, 2=×, 3=÷). Default: all four.
+  static List<int> getEnabledOperationIndices() {
+    final raw = _settings.get('ops', defaultValue: [0, 1, 2, 3]);
+    return (raw as List).cast<int>();
+  }
+  static Future<void> setEnabledOperationIndices(List<int> indices) =>
+      _settings.put('ops', indices);
+
+  static bool isTrainingMode() =>
+      _settings.get('trainingMode', defaultValue: false) as bool;
+  static Future<void> setTrainingMode(bool v) =>
+      _settings.put('trainingMode', v);
+
   // ── Scores ────────────────────────────────────────────────────────────────
 
   static Box<Map> get _scores => Hive.box<Map>(_scoresBox);

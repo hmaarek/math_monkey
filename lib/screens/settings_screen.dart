@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import '../data/local_storage.dart';
 import '../audio/audio_manager.dart';
-import '../game/difficulty.dart';
-
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
 
@@ -44,10 +42,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (mounted) Navigator.pop(context);
   }
 
-  String get _difficultyLabel {
-    final group = Difficulty.ageGroupFromAge(_age);
-    return Difficulty.label(group);
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -89,7 +83,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         style: TextStyle(color: Colors.white70, fontSize: 15)),
                     const Spacer(),
                     Text(
-                      '$_age  ($_difficultyLabel)',
+                      '$_age',
                       style: const TextStyle(
                           color: Colors.white,
                           fontWeight: FontWeight.w600),
